@@ -28,7 +28,9 @@
                         <flux:sidebar.item icon="bookmark" :href="route('wishlist.index')" :current="request()->routeIs('wishlist.*')" wire:navigate>
                             {{ __('Wishlist') }}
                         </flux:sidebar.item>
-
+                        <flux:sidebar.item icon="sparkles" :href="route('randomizer')" :current="request()->routeIs('randomizer')" wire:navigate>
+                            {{ __('Makan di mana?') }}
+                        </flux:sidebar.item>
                     
                 </flux:sidebar.group>
             </flux:sidebar.nav>

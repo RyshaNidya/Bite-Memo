@@ -6,6 +6,7 @@ use App\Models\Restaurant;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use App\Models\VisitItem;
 
 class RestaurantService
 {
@@ -99,6 +100,64 @@ class RestaurantService
         });
     }
 
+        /** Daftar restoran yang memenuhi syarat untuk diacak. */
+    public function randomPool(array $f = []): Collection
+    {
+        $f += [
+            'tags' => [], 'tagMode' => 'any', 'cuisine' => '', 'maxPerPerson' => '',
+            'openNow' => false, 'includeOkay' => false, 'favoritesOnly' => false,
+        ];
+
+        $q = Restaurant::with([
+                'tags', 'coverPhoto',
+                'visits' => fn ($q) => $q->where('status', 'complete')->whereNotNull('total_paid'),
+            ])
+            ->where('status', 'visited')
+            ->whereIn('verdict', $f['includeOkay'] ? ['recommended', 'okay'] : ['recommended'])
+            ->when($f['cuisine'], fn ($q, $v) => $q->where('cuisine_type', $v))
+            ->when($f['favoritesOnly'], fn ($q) => $q->where('is_favorite', true));
+
+        $tagIds = array_filter(array_map('intval', $f['tags']));
+        if ($tagIds) {
+            if ($f['tagMode'] === 'all') {
+                foreach ($tagIds as $id) {
+                    $q->whereHas('tags', fn ($q) => $q->where('tags.id', $id));
+                }
+            } else {
+                $q->whereHas('tags', fn ($q) => $q->whereIn('tags.id', $tagIds));
+            }
+        }
+
+        $pool = $q->get()->each(function (Restaurant $r) {
+            $r->setAttribute('avg_pp', $r->visits->isEmpty()
+                ? null
+                : (int) round($r->visits->avg(fn ($v) => $v->total_paid / max(1, $v->party_size))));
+        });
+
+        $max = (int) $f['maxPerPerson'];
+        if ($max > 0) {
+            $pool = $pool->filter(fn ($r) => $r->avg_pp !== null && $r->avg_pp <= $max);
+        }
+
+        if ($f['openNow']) {
+            $pool = $pool->filter(fn ($r) => $r->openStatus()['open'] ?? false);
+        }
+
+        return $pool->values();
+    }
+
+    /** Menu andalan: ditandai favorit atau "pesan lagi". */
+    public function favoriteMenus(Restaurant $restaurant, int $limit = 5): Collection
+    {
+        return VisitItem::whereHas('visit', fn ($q) => $q->where('restaurant_id', $restaurant->id))
+            ->where(fn ($q) => $q->where('is_favorite', true)->orWhere('would_reorder', true))
+            ->orderByDesc('is_favorite')->orderByDesc('rating')
+            ->pluck('name')
+            ->unique(fn ($n) => mb_strtolower(trim($n)))
+            ->take($limit)
+            ->values();
+    }
+
     public function toggleFavorite(Restaurant $restaurant): void
     {
         $restaurant->update(['is_favorite' => ! $restaurant->is_favorite]);
@@ -108,4 +167,5 @@ class RestaurantService
     {
         $restaurant->delete();
     }
+
 }
