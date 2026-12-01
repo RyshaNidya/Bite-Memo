@@ -38,4 +38,9 @@ class TagService
             fn ($n) => Tag::firstOrCreate(['slug' => Str::slug($n)], ['name' => $n])->id
         );
     }
+
+        public function all(): Collection
+    {
+        return Tag::orderBy('name')->get(['id', 'name']);
+    }
 }

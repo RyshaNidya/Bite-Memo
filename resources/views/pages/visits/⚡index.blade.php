@@ -17,13 +17,22 @@ new #[Title('Riwayat Kunjungan')] class extends Component
     #[Url]
     public string $status = '';
 
-    public function updatedSearch(): void { $this->resetPage(); }
-    public function updatedStatus(): void { $this->resetPage(); }
+    #[Url]
+    public string $dateFrom = '';
+    #[Url]
+    public string $dateTo = '';
+
+    public function updated($name): void
+    {
+        if ($name !== 'page') {
+            $this->resetPage();
+        }
+    }
 
     #[Computed]
     public function visits()
     {
-        return app(VisitService::class)->paginate($this->status, $this->search);
+        return app(VisitService::class)->paginate($this->status, $this->search, $this->dateFrom, $this->dateTo);
     }
 };
 ?>
@@ -46,6 +55,11 @@ new #[Title('Riwayat Kunjungan')] class extends Component
             <flux:select.option value="complete">Lengkap</flux:select.option>
             <flux:select.option value="draft">Draft</flux:select.option>
         </flux:select>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+        <flux:input wire:model.live="dateFrom" type="date" label="Dari tanggal" />
+        <flux:input wire:model.live="dateTo" type="date" label="Sampai tanggal" />
     </div>
 
     <div class="flex flex-col gap-3">
