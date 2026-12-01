@@ -19,8 +19,11 @@
                         <flux:sidebar.item icon="building-storefront" :href="route('restaurants.index')" :current="request()->routeIs('restaurants.*')" wire:navigate>
                             {{ __('Restoran') }}
                         </flux:sidebar.item>
-                        <flux:sidebar.item icon="camera" :href="route('visits.quick')" :current="request()->routeIs('visits.*')" wire:navigate>
+                        <flux:sidebar.item icon="camera" :href="route('visits.quick')" :current="request()->routeIs('visits.quick')" wire:navigate>
                             {{ __('Quick Log') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="clock" :href="route('visits.index')" :current="request()->routeIs('visits.index', 'visits.show', 'visits.create', 'visits.edit')" wire:navigate>
+                            {{ __('Riwayat') }}
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="bookmark" :href="route('wishlist.index')" :current="request()->routeIs('wishlist.*')" wire:navigate>
                             {{ __('Wishlist') }}

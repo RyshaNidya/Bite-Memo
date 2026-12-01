@@ -7,6 +7,7 @@ use App\Models\Visit;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Arr;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class VisitService
 {
@@ -81,5 +82,15 @@ class VisitService
     public function delete(Visit $visit): void
     {
         $visit->delete();
+    }
+
+    public function paginate(string $status = '', string $search = '', int $perPage = 15): LengthAwarePaginator
+    {
+        return Visit::with(['restaurant', 'photos'])
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($search, fn ($q) => $q->whereHas('restaurant',
+                fn ($q) => $q->where('name', 'like', "%{$search}%")))
+            ->orderByDesc('visit_date')->orderByDesc('id')
+            ->paginate($perPage);
     }
 }

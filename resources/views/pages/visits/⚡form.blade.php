@@ -170,7 +170,8 @@ new #[Title('Kunjungan')] class extends Component
             return $this->redirectRoute('visits.edit', $visit, navigate: true);
         }
 
-        return $this->redirectRoute('restaurants.show', $visit->restaurant_id, navigate: true);
+        // return $this->redirectRoute('restaurants.show', $visit->restaurant_id, navigate: true);
+        return $this->redirectRoute('visits.show', $visit, navigate: true);
     }
 
         protected function calc(): array
@@ -391,11 +392,11 @@ new #[Title('Kunjungan')] class extends Component
             @endif
 
             <div class="flex gap-3">
-                <flux:button :href="$visit ? route('restaurants.show', $visit->restaurant_id) : route('restaurants.index')"
-                             wire:navigate>Batal</flux:button>
+                <flux:button :href="$visit ? route('visits.show', $visit) : route('visits.index')"
+                            wire:navigate>Batal</flux:button>
                 @if ($visit)
                     <flux:button variant="danger" icon="trash" wire:click="delete"
-                                 wire:confirm="Hapus kunjungan ini beserta menu dan fotonya?">Hapus</flux:button>
+                                wire:confirm="Hapus kunjungan ini beserta menu dan fotonya?">Hapus</flux:button>
                 @endif
             </div>
         </div>

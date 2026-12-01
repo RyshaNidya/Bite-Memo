@@ -101,7 +101,7 @@ new #[Title('Detail Restoran')] class extends Component
     <div class="flex flex-col gap-3">
         <flux:heading size="lg">Riwayat kunjungan</flux:heading>
         @forelse ($restaurant->visits()->latest('visit_date')->get() as $v)
-            <a href="{{ route('visits.edit', $v) }}"  wire:key="v-{{ $v->id }}" class="flex items-center justify-between rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
+            <a href="{{ route('visits.show', $v) }}"  wire:key="v-{{ $v->id }}" class="flex items-center justify-between rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
                 <div>
                     <div class="font-medium">{{ $v->visit_date->translatedFormat('d M Y') }}</div>
                     @if ($v->worth_it_score)

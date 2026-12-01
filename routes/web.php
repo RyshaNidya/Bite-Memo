@@ -12,6 +12,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('restaurants/{restaurant}', 'pages::restaurants.show')->name('restaurants.show');
     Route::livewire('restaurants/{restaurant}/edit', 'pages::restaurants.form')->name('restaurants.edit');
     
+    Route::livewire('visits', 'pages::visits.index')->name('visits.index');
+    Route::livewire('visits/{visit}', 'pages::visits.show')->name('visits.show');
     Route::livewire('visits/create', 'pages::visits.form')->name('visits.create');
     Route::livewire('visits/{visit}/edit', 'pages::visits.form')->name('visits.edit');
     
