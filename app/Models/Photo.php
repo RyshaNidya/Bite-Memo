@@ -52,13 +52,23 @@ class Photo extends Model
         return $disk;
     }
 
+    // public function url(): string
+    // {
+    //     return static::disk()->url($this->path);
+    // }
+
+    // public function thumbUrl(): string
+    // {
+    //     return static::disk()->url($this->thumb_path ?: $this->path);
+    // }
+
     public function url(): string
     {
-        return static::disk()->url($this->path);
+        return app(\App\Services\PhotoService::class)->photoUrl($this, thumb: false);
     }
 
     public function thumbUrl(): string
     {
-        return static::disk()->url($this->thumb_path ?: $this->path);
+        return app(\App\Services\PhotoService::class)->photoUrl($this, thumb: true);
     }
 }

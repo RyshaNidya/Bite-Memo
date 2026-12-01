@@ -166,8 +166,11 @@ new class extends Component
         <div class="grid {{ $kind === 'item' ? 'grid-cols-4' : 'grid-cols-3' }} gap-2">
             @foreach ($this->photos as $p)
                 <div wire:key="ph-{{ $p->id }}" class="relative overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
-                    <a href="{{ $p->url() }}" target="_blank" rel="noopener">
+                    {{-- <a href="{{ $p->url() }}" target="_blank" rel="noopener">
                         <img src="{{ $p->thumbUrl() }}" alt="" loading="lazy" class="aspect-square w-full object-cover">
+                    </a> --}}
+                    <a href="{{ app(\App\Services\PhotoService::class)->photoUrl($p) }}" target="_blank" rel="noopener">
+                        <img src="{{ app(\App\Services\PhotoService::class)->photoUrl($p, thumb: true) }}" alt="" loading="lazy" class="aspect-square w-full object-cover">
                     </a>
 
                     @if ($kind !== 'item')

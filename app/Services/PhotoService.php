@@ -117,4 +117,21 @@ class PhotoService
 
         return ob_get_clean();
     }
+
+    public function photoUrl(Photo $photo, bool $thumb = false): string
+    {
+        $filePath = ltrim($thumb ? ($photo->thumb_path ?: $photo->path) : $photo->path, '/');
+        $host = request()?->getHost() ?? '127.0.0.1';
+        $scheme = request()?->getScheme() ?? 'http';
+        $port = request()?->getPort();
+        $portSuffix = ($port && ! in_array($port, [80, 443], true)) ? ':'.$port : '';
+
+        // Jika dibuka lewat Tailscale (IP 100.64.0.0/10 atau domain .ts.net)
+        if (str_ends_with($host, '.ts.net') || preg_match('/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./', $host)) {
+            return "{$scheme}://{$host}{$portSuffix}/storage/{$filePath}";
+        }
+
+        // Jika dibuka lewat lokal (127.0.0.1 / localhost / LAN)
+        return "{$scheme}://{$host}{$portSuffix}/storage/{$filePath}";
+    }
 }

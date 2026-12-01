@@ -32,7 +32,7 @@ new #[Title('Quick Log')] class extends Component
         return app(VisitService::class)->drafts();
     }
 
-    public function save(VisitService $service): 
+    public function save(VisitService $service)
     {
         $isNew = $this->restaurantId === 'new';
 
