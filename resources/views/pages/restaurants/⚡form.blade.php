@@ -21,6 +21,8 @@ new #[Title('Form Restoran')] class extends Component
     public string $notes = '';
 
     public array $tags = [];
+    public array $hours = [];
+    public bool $is_24h = false;
     public string $tagInput = '';
 
     public function mount(?Restaurant $restaurant = null): void
@@ -36,6 +38,22 @@ new #[Title('Form Restoran')] class extends Component
             $this->is_favorite = $restaurant->is_favorite;
             $this->notes = $restaurant->notes ?? '';
             $this->tags = $restaurant->tags->pluck('name')->all();
+            $this->is_24h = $restaurant->is_24h;
+        }
+
+        $saved = $this->restaurant?->opening_hours ?? [];
+        foreach (range(1,7) as $d) {
+            $this->hours[$d] = [
+                'open' => (bool) ($saved[$d]['open'] ?? false),
+                'from' => $saved[$d]['from'] ?? '10:00',
+                'to' => $saved[$d]['to'] ?? '22:00',
+            ];
+        }
+    }
+
+    public function copyFromMonday(): void {
+        foreach (range(2,7) as $d){
+            $this->hours[$d] = $this->hours[1];
         }
     }
 
@@ -82,8 +100,29 @@ new #[Title('Form Restoran')] class extends Component
             'price_range'  => 'nullable|integer|between:1,4',
             'status'       => 'required|in:wishlist,visited',
             'is_favorite'  => 'boolean',
+            'is_24h'      => 'boolean',
             'notes'        => 'nullable|string|max:2000',
         ]);
+
+        if (! $this->is_24h) {
+            foreach ($this->hours as $d => $h) {
+                if ($h['open'] && (
+                    ! preg_match('/^\d{2}:\d{2}$/', $h['from'])
+                    || ! preg_match('/^\d{2}:\d{2}$/', $h['to'])
+                    || $h['from'] === $h['to']
+                )) {
+                    $this->addError("hours.$d.to", 'Isi jam buka dan tutup, dan keduanya tidak boleh sama.');
+
+                    return;
+                }
+            }
+        }
+
+        $data['opening_hours'] = ! $this->is_24h && collect($this->hours)->contains(fn ($h) => $h['open'])
+            ? collect($this->hours)->map(fn ($h) => [
+                'open' => (bool) $h['open'], 'from' => $h['from'], 'to' => $h['to'],
+            ])->all()
+            : null;
 
         $restaurant = $service->save($this->restaurant, $data, $this->tags);
 
@@ -153,6 +192,36 @@ new #[Title('Form Restoran')] class extends Component
             @endif
         </div>
 
+                <div class="flex flex-col gap-3">
+            <flux:heading size="lg">Jam operasional</flux:heading>
+
+            <flux:checkbox wire:model.live="is_24h" label="Buka 24 jam" />
+
+            @unless ($is_24h)
+                <div class="flex items-center justify-between">
+                    <flux:text class="text-sm">Kosongkan semua centang kalau jamnya belum diketahui.</flux:text>
+                    <button type="button" wire:click="copyFromMonday" class="shrink-0 text-sm text-orange-600 underline">
+                        Samakan dengan Senin
+                    </button>
+                </div>
+
+                @foreach (\App\Models\Restaurant::DAYS as $d => $label)
+                    <div wire:key="h-{{ $d }}" class="flex flex-wrap items-center gap-3">
+                        <div class="w-24">
+                            <flux:checkbox wire:model.live="hours.{{ $d }}.open" :label="$label" />
+                        </div>
+                        @if ($hours[$d]['open'])
+                            <flux:input type="time" size="sm" wire:model="hours.{{ $d }}.from" class="!w-32" />
+                            <span>–</span>
+                            <flux:input type="time" size="sm" wire:model="hours.{{ $d }}.to" class="!w-32" />
+                        @else
+                            <flux:text class="text-sm">Tutup</flux:text>
+                        @endif
+                    </div>
+                    @error("hours.$d.to") <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                @endforeach
+            @endunless
+        </div>
         <flux:textarea wire:model="notes" label="Catatan" rows="3" />
 
         <flux:checkbox wire:model="is_favorite" label="Tandai sebagai favorit ❤️" />

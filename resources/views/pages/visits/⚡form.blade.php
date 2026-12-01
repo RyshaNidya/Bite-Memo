@@ -19,6 +19,9 @@ new #[Title('Kunjungan')] class extends Component
     public $total_paid = '';
     public string $notes = '';
 
+    public String $tax_percent = '0';
+    public bool $autoTotal = True;
+
     public $rating_taste = '';
     public $rating_service = '';
     public $rating_ambience = '';
@@ -45,6 +48,8 @@ new #[Title('Kunjungan')] class extends Component
             $this->rating_value = $visit->rating_value ?? '';
             $this->revisit = $visit->revisit ?? '';
 
+            $this->tax_percent = (string) $visit->tax_percent;
+
             $this->items = $visit->items->map(fn ($i) => [
                 'uid'           => Str::random(8),
                 'id'            => $i->id,
@@ -54,10 +59,17 @@ new #[Title('Kunjungan')] class extends Component
                 'rating'        => $i->rating ?? '',
                 'would_reorder' => (bool) $i->would_reorder,
                 'is_favorite'   => $i->is_favorite,
+                
             ])->all();
+
+            $calc = $this->calc()['total'];
+            $this->autoTotal = $visit->total_paid === null
+                || ($calc > 0 && (int)$visit->total_paid === $calc);
+
         } else {
             $this->visit_date = now()->toDateString();
             $this->restaurant_id = (string) request()->query('restaurant', '');
+            $this->prefillTax();
         }
 
         if (! $this->items) {
@@ -71,13 +83,12 @@ new #[Title('Kunjungan')] class extends Component
         return Restaurant::orderBy('name')->get(['id', 'name']);
     }
 
-    #[Computed]
-    public function itemsTotal(): int
-    {
-        return (int) collect($this->items)->sum(
-            fn ($i) => ((int) ($i['price'] ?: 0)) * ((int) ($i['qty'] ?: 1))
-        );
-    }
+    // #[Computed]
+    // public function itemsTotal(): int{
+    //     return (int) collect($this->items)->sum(
+    //         fn ($i) => ((int) ($i['price'] ?: 0)) * ((int) ($i['qty'] ?: 1))
+    //     );
+    // }
 
     public function addItem(): void
     {
@@ -91,12 +102,13 @@ new #[Title('Kunjungan')] class extends Component
     {
         unset($this->items[$index]);
         $this->items = array_values($this->items);
+        $this->syncTotal();
     }
 
-    public function useItemsTotal(): void
-    {
-        $this->total_paid = $this->itemsTotal;
-    }
+    // public function useItemsTotal(): void
+    // {
+    //     $this->total_paid = $this->itemsTotal;
+    // }
 
     public function saveDraft(VisitService $service)
     {
@@ -140,6 +152,7 @@ new #[Title('Kunjungan')] class extends Component
             'items.*.price'      => 'nullable|integer|min:0',
             'items.*.qty'        => 'nullable|integer|between:1,99',
             'items.*.rating'     => 'nullable|integer|between:1,5',
+            'tax_percent'        => 'required|in:0,10,11',
         ], [
             'restaurant_id.required'   => 'Pilih restoran dulu.',
             'total_paid.required'      => 'Total bayar wajib diisi untuk kunjungan lengkap.',
@@ -159,6 +172,66 @@ new #[Title('Kunjungan')] class extends Component
 
         return $this->redirectRoute('restaurants.show', $visit->restaurant_id, navigate: true);
     }
+
+        protected function calc(): array
+    {
+        $sub = (int) collect($this->items)->sum(
+            fn ($i) => ((int) ($i['price'] ?: 0)) * ((int) ($i['qty'] ?: 1))
+        );
+        $tax = (int) round($sub * ((int) $this->tax_percent) / 100);
+
+        return ['subtotal' => $sub, 'tax' => $tax, 'total' => $sub + $tax];
+    }
+
+    #[Computed]
+    public function summary(): array
+    {
+        return $this->calc();
+    }
+
+    protected function syncTotal(): void
+    {
+        if ($this->autoTotal) {
+            $total = $this->calc()['total'];
+            $this->total_paid = $total > 0 ? $total : '';
+        }
+    }
+
+    protected function prefillTax(): void
+    {
+        if ($this->visit || ! $this->restaurant_id) {
+            return;
+        }
+
+        $last = Visit::where('restaurant_id', $this->restaurant_id)
+            ->orderByDesc('visit_date')->orderByDesc('id')->value('tax_percent');
+
+        $this->tax_percent = (string) ($last ?? 0);
+        $this->syncTotal();
+    }
+
+    public function updated($name): void
+    {
+        if (str_starts_with($name, 'items.') || $name === 'tax_percent') {
+            $this->syncTotal();
+        }
+    }
+
+    public function updatedTotalPaid(): void
+    {
+        $this->autoTotal = false;
+    }
+
+    public function updatedRestaurantId(): void
+    {
+        $this->prefillTax();
+    }
+
+    public function autoCalc(): void
+    {
+        $this->autoTotal = true;
+        $this->syncTotal();
+    }
 };
 ?>
 
@@ -177,7 +250,7 @@ new #[Title('Kunjungan')] class extends Component
 
         {{-- Info dasar --}}
         <div class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-            <flux:select wire:model="restaurant_id" label="Restoran">
+            <flux:select wire:model.live="restaurant_id" label="Restoran">
                 <flux:select.option value="">Pilih restoran...</flux:select.option>
                 @foreach ($this->restaurants as $r)
                     <flux:select.option value="{{ $r->id }}">{{ $r->name }}</flux:select.option>
@@ -239,14 +312,40 @@ new #[Title('Kunjungan')] class extends Component
         </div>
 
         {{-- Pembayaran --}}
-        <div class="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                {{-- Pembayaran --}}
+        <div class="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+            <flux:select wire:model.live="tax_percent" label="Pajak restoran">
+                <flux:select.option value="0">Tanpa pajak</flux:select.option>
+                <flux:select.option value="10">Pajak 10%</flux:select.option>
+                <flux:select.option value="11">Pajak 11%</flux:select.option>
+            </flux:select>
+
+            @if ($this->summary['subtotal'] > 0)
+                <div class="flex flex-col gap-1 rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-800/50">
+                    <div class="flex justify-between">
+                        <span>Subtotal menu</span>
+                        <span>Rp {{ number_format($this->summary['subtotal'], 0, ',', '.') }}</span>
+                    </div>
+                    @if ($this->summary['tax'] > 0)
+                        <div class="flex justify-between">
+                            <span>Pajak {{ $tax_percent }}%</span>
+                            <span>Rp {{ number_format($this->summary['tax'], 0, ',', '.') }}</span>
+                        </div>
+                    @endif
+                    <div class="flex justify-between font-semibold">
+                        <span>Total hitungan</span>
+                        <span>Rp {{ number_format($this->summary['total'], 0, ',', '.') }}</span>
+                    </div>
+                </div>
+            @endif
+
             <flux:input wire:model="total_paid" type="number" inputmode="numeric" min="0"
                         label="Total bayar (Rp)" />
-            @if ($this->itemsTotal > 0)
-                <div class="flex items-center justify-between text-sm">
-                    <flux:text>Total dari menu: Rp {{ number_format($this->itemsTotal, 0, ',', '.') }}</flux:text>
-                    <button type="button" wire:click="useItemsTotal" class="text-orange-600 underline">Pakai angka ini</button>
-                </div>
+
+            @if (! $autoTotal && $this->summary['total'] > 0)
+                <button type="button" wire:click="autoCalc" class="self-start text-sm text-orange-600 underline">
+                    Hitung otomatis dari menu (Rp {{ number_format($this->summary['total'], 0, ',', '.') }})
+                </button>
             @endif
         </div>
 

@@ -73,6 +73,26 @@ new #[Title('Detail Restoran')] class extends Component
         @endif
     </div>
 
+    @if ($restaurant->is_24h || $restaurant->opening_hours)
+        @php $st = $restaurant->openStatus(); $today = now()->dayOfWeekIso; @endphp
+        <div class="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+            <div class="flex items-center justify-between">
+                <flux:heading size="lg">Jam operasional</flux:heading>
+                <flux:badge size="sm" :color="$st['open'] ? 'green' : 'zinc'">{{ $st['open'] ? 'Buka' : 'Tutup' }}</flux:badge>
+            </div>
+            <flux:text class="text-sm">{{ $st['label'] }}</flux:text>
+
+            @foreach (\App\Models\Restaurant::DAYS as $d => $label)
+                @php $h = $restaurant->opening_hours[$d] ?? null; @endphp
+                <div class="flex justify-between text-sm {{ $d === $today ? 'font-semibold' : '' }}">
+                    <span>{{ $label }}</span>
+                    <span>{{ ($h['open'] ?? false) ? $h['from'].' – '.$h['to'] : 'Tutup' }}</span>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    {{-- galeri --}}
     <div class="flex flex-col gap-3">
         <flux:heading size="lg">Galeri</flux:heading>
         <livewire:photo-uploader kind="restaurant" :target="$restaurant->id" :key="'pu-r-'.$restaurant->id" />

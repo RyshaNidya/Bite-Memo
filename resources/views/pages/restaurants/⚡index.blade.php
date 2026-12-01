@@ -21,15 +21,18 @@ new #[Title('Restoran')] class extends Component
     #[Url]
     public bool $favoritesOnly = false;
 
+    #[Url]
+    public bool $only24h = false;
+
     public function updatedSearch(): void { $this->resetPage(); }
     public function updatedStatus(): void { $this->resetPage(); }
     public function updatedFavoritesOnly(): void { $this->resetPage(); }
-
+    public function updatedOnly24h(): void { $this->resetPage(); }
     
     #[Computed]
     public function restaurants()
     {
-        return app(RestaurantService::class)->paginate($this->search, $this->status, $this->favoritesOnly);
+        return app(RestaurantService::class)->paginate($this->search, $this->status, $this->favoritesOnly, $this->only24h);
     }
 
     public function toggleFavorite(int $id, RestaurantService $service): void
@@ -56,6 +59,7 @@ new #[Title('Restoran')] class extends Component
             <flux:select.option value="visited">Sudah dikunjungi</flux:select.option>
         </flux:select>
         <flux:checkbox wire:model.live="favoritesOnly" label="Favorit saja" />
+        <flux:checkbox wire:model.live="only24h" label="Buka 24 jam" />
     </div>
 
     <div class="flex flex-col gap-3">
@@ -83,6 +87,14 @@ new #[Title('Restoran')] class extends Component
                             {{ collect([$r->cuisine_type, $r->priceLabel()])->filter()->implode(' · ') ?: '—' }}
                             @if ($r->worth_it_score) · ⭐ {{ number_format($r->worth_it_score, 1) }} @endif
                         </flux:text>
+                        
+                        {{-- Opening Hours --}}
+                        @php $st = $r->openStatus(); @endphp
+                        @if ($st)
+                            <div class="text-xs {{ $st['open'] ? 'text-green-600' : 'text-zinc-500' }}">
+                                ● {{ $st['label'] }}
+                            </div>
+                        @endif
                         @if ($r->tags->isNotEmpty())
                             <div class="mt-1 flex flex-wrap gap-1">
                                 @foreach ($r->tags as $tag)

@@ -11,7 +11,7 @@ class RestaurantService
 {
     public function __construct(private TagService $tags) {}
 
-    public function paginate(string $search = '', string $status = '', bool $favoritesOnly = false, int $perPage = 10): LengthAwarePaginator
+        public function paginate(string $search = '', string $status = '', bool $favoritesOnly = false, bool $only24h = false, int $perPage = 10): LengthAwarePaginator
     {
         return Restaurant::with(['tags', 'coverPhoto'])
             ->when($search, fn ($q) => $q->where(fn ($q) => $q
@@ -19,6 +19,7 @@ class RestaurantService
                 ->orWhere('cuisine_type', 'like', "%{$search}%")))
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($favoritesOnly, fn ($q) => $q->where('is_favorite', true))
+            ->when($only24h, fn ($q) => $q->where('is_24h', true))
             ->orderBy('name')
             ->paginate($perPage);
     }
