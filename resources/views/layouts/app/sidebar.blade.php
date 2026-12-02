@@ -31,7 +31,9 @@
                         <flux:sidebar.item icon="sparkles" :href="route('randomizer')" :current="request()->routeIs('randomizer')" wire:navigate>
                             {{ __('Makan di mana?') }}
                         </flux:sidebar.item>
-                    
+                        <flux:sidebar.item icon="circle-stack" :href="route('data.index')" :current="request()->routeIs('data.index')" wire:navigate>
+                        {{ __('Data & Tag') }}
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
@@ -39,6 +41,7 @@
 
             <flux:sidebar.nav>
                 {{-- menu --}}
+                    
             </flux:sidebar.nav>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />

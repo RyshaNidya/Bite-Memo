@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ExportController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -23,6 +24,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('randomizer', 'pages::randomizer')->name('randomizer');
 
     Route::livewire('menus/favorites', 'pages::menus.favorites')->name('menus.favorites');
+
+    Route::get('export/{type}', ExportController::class)->name('export');
+    Route::livewire('data', 'pages::data.index')->name('data.index');
 });
 
 require __DIR__.'/settings.php';

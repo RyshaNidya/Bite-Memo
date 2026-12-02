@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Tag;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class TagService
 {
@@ -42,5 +43,48 @@ class TagService
         public function all(): Collection
     {
         return Tag::orderBy('name')->get(['id', 'name']);
+    }
+
+        public function withCounts(): Collection
+    {
+        return Tag::withCount('restaurants')->orderBy('name')->get();
+    }
+
+    /** Nama valid: tidak kosong, dan slug-nya belum dipakai tag lain. */
+    protected function guard(string $name, ?int $exceptId = null): string
+    {
+        $name = $this->normalize($name);
+        $slug = Str::slug($name);
+
+        if ($slug === '') {
+            throw ValidationException::withMessages(['name' => 'Nama tag tidak valid.']);
+        }
+
+        $taken = Tag::where('slug', $slug)
+            ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))
+            ->exists();
+
+        if ($taken) {
+            throw ValidationException::withMessages(['name' => 'Tag itu sudah ada.']);
+        }
+
+        return $name;
+    }
+
+    public function create(string $name): Tag
+    {
+        return Tag::create(['name' => $this->guard($name)]);
+    }
+
+    public function rename(Tag $tag, string $name): Tag
+    {
+        $tag->update(['name' => $this->guard($name, $tag->id)]);
+
+        return $tag;
+    }
+
+    public function delete(Tag $tag): void
+    {
+        $tag->delete(); // relasi ke restoran ikut terhapus (cascade), restorannya tetap aman
     }
 }
