@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
     
     Route::livewire('restaurants', 'pages::restaurants.index')->name('restaurants.index');
     Route::livewire('restaurants/create', 'pages::restaurants.form')->name('restaurants.create');
@@ -21,6 +21,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('wishlist', 'pages::wishlist.index')->name('wishlist.index');
 
     Route::livewire('randomizer', 'pages::randomizer')->name('randomizer');
+
+    Route::livewire('menus/favorites', 'pages::menus.favorites')->name('menus.favorites');
 });
 
 require __DIR__.'/settings.php';
